@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Football Triumphs: Interactive Dashboard of Players</title>
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="styles.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+
+  <!-- D3 + TopoJSON -->
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://d3js.org/d3-geo.v2.min.js"></script>
+  <script src="https://d3js.org/topojson.v3.min.js"></script>
+</head>
+
+<body>
+  <!-- Slide-out Filters Panel -->
+  <div id="filter-panel" class="filter-panel">
+    <button id="toggle-filters">☰ Filters</button>
+    <div class="filters">
+      <label>
+        Year<br/>
+        <input type="range" id="year-slider" min="2015" max="2024" value="2024"/>
+        <span id="year-value">2025</span>
+      </label>
+      <label>
+        League<br/>
+        <select id="league-filter">
+          <option value="">All</option>
+        </select>
+      </label>
+      <label>
+        Position<br/>
+        <select id="position-filter">
+          <option value="">All</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div class="app-container">
+
+    <!-- Header with search, filters, load buttons -->
+    <header>
+      <div class="logo-container">
+        <div class="logo"><i class="fas fa-futbol"></i></div>
+        <h1>Football Triumphs: Interactive Dashboard of Players</h1>
+      </div>
+
+      <div class="header-controls">
+        <div class="search-container">
+          <input list="player-list" id="player-search" placeholder="Search players…"/>
+          <datalist id="player-list"></datalist>
+          <i class="fas fa-search"></i>
+        </div>
+
+        <button class="reset-btn" id="reset-filters">
+          <i class="fas fa-sync-alt"></i> Reset Filters
+        </button>
+
+        <button class="load-more-btn" id="load-more">
+          Load More (<span id="loaded-count">3</span>/<span id="total-batches">181</span>)
+        </button>
+
+        <button class="load-all-btn" id="load-all">
+          Load All Data
+        </button>
+      </div>
+    </header>
+
+    <!-- Dashboard Grid -->
+    <div class="dashboard-container">
+
+      <!-- Geomap Panel -->
+      <div class="dashboard-panel" id="geomap-panel">
+        <div class="panel-header">
+          <div class="panel-title"><i class="fas fa-globe-americas"></i><h2>Geomap of Players by Nationality</h2></div>
+          <div class="panel-controls">
+            <button class="expand-btn"><i class="fas fa-expand-alt"></i></button>
+            <button class="close-btn"><i class="fas fa-times"></i></button>
+          </div>
+        </div>
+        <div class="panel-content" id="geomap"></div>
+        <div class="panel-footer">
+          <span>Click on a country to filter players</span>
+          <div class="legend" id="geomap-legend"></div>
+        </div>
+      </div>
+
+      <!-- Customize Player Panel -->
+      <div class="dashboard-panel" id="player-panel">
+        <div class="panel-header">
+          <div class="panel-title"><i class="fas fa-user-alt"></i><h2>Customize Player</h2></div>
+          <div class="panel-controls">
+            <button class="expand-btn"><i class="fas fa-expand-alt"></i></button>
+            <button class="close-btn"><i class="fas fa-times"></i></button>
+          </div>
+        </div>
+        <div class="panel-content">
+          <div class="slider-container">
+            <label for="height-slider">Height</label>
+            <div class="slider-with-value">
+              <input type="range" id="height-slider" min="150" max="210" value="180"/>
+              <span id="height-value">180 cm</span>
+            </div>
+          </div>
+          <div class="slider-container">
+            <label for="age-slider">Age</label>
+            <div class="slider-with-value">
+              <input type="range" id="age-slider" min="16" max="40" value="25"/>
+              <span id="age-value">25 yrs</span>
+            </div>
+          </div>
+          <div class="player-figure-container">
+            <div id="player-figure"></div>
+            <div class="player-stats-summary">
+              <div class="stat-item"><span>Players</span><span id="player-count">0</span></div>
+              <div class="stat-item"><span>Avg. Rating</span><span id="avg-rating">0</span></div>
+            </div>
+          </div>
+          <div class="foot-preference">
+            <span>Preferred Foot:</span>
+            <div class="button-group">
+              <button id="foot-left"  class="foot-btn">Left</button>
+              <button id="foot-both"  class="foot-btn active">Both</button>
+              <button id="foot-right" class="foot-btn">Right</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sunburst Panel -->
+      <div class="dashboard-panel" id="sunburst-panel">
+        <div class="panel-header">
+          <div class="panel-title"><i class="fas fa-chart-pie"></i><h2>League/Position Distribution</h2></div>
+          <div class="panel-controls">
+            <button class="expand-btn"><i class="fas fa-expand-alt"></i></button>
+            <button class="close-btn"><i class="fas fa-times"></i></button>
+          </div>
+        </div>
+        <div class="panel-content" id="sunburst-chart"></div>
+        <div class="panel-footer">
+          <span>Click segments to filter by league or position</span>
+        </div>
+      </div>
+
+      <!-- Leaderboard Panel -->
+      <div class="dashboard-panel" id="leaderboard-panel">
+        <div class="panel-header">
+          <div class="panel-title"><i class="fas fa-trophy"></i><h2>Top Players</h2></div>
+          <div class="panel-controls">
+            <button class="expand-btn"><i class="fas fa-expand-alt"></i></button>
+            <button class="close-btn"><i class="fas fa-times"></i></button>
+          </div>
+        </div>
+        <div class="panel-content">
+          <div id="leaderboard"></div>
+          <div class="pagination">
+            <button id="prev-page"><i class="fas fa-chevron-left"></i></button>
+            <span id="page-info">1 / 10</span>
+            <button id="next-page"><i class="fas fa-chevron-right"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Parallel Coordinates Panel -->
+      <div class="dashboard-panel" id="parallel-panel">
+        <div class="panel-header">
+          <div class="panel-title"><i class="fas fa-chart-line"></i><h2>Player Attributes Comparison</h2></div>
+          <div class="panel-controls">
+            <button class="expand-btn"><i class="fas fa-expand-alt"></i></button>
+            <button class="close-btn"><i class="fas fa-times"></i></button>
+          </div>
+        </div>
+        <div class="panel-content" id="parallel-plot"></div>
+        <div class="panel-footer">
+          <span>Drag along axes to filter values</span>
+          <div class="legend" id="parallel-legend">
+            <div class="legend-item"><span class="color-box" style="background:#f59e0b"></span>Left Foot</div>
+            <div class="legend-item"><span class="color-box" style="background:#3b82f6"></span>Right Foot</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stacked Bar Chart Panel -->
+      <div class="dashboard-panel" id="barchart-panel">
+        <div class="panel-header">
+          <div class="panel-title"><i class="fas fa-chart-bar"></i><h2>Player Distribution</h2></div>
+          <div class="panel-controls">
+            <button class="expand-btn"><i class="fas fa-expand-alt"></i></button>
+            <button class="close-btn"><i class="fas fa-times"></i></button>
+          </div>
+        </div>
+        <div class="panel-content">
+          <div id="stacked-barchart"></div>
+          <div class="axis-selector">
+            <label for="axis-select">Group By:</label>
+            <select id="axis-select">
+              <option value="league_name">League</option>
+              <option value="nationality_name">Nationality</option>
+              <option value="preferred_foot">Preferred Foot</option>
+              <option value="player_positions">Position</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+    </div> <!-- end dashboard-container -->
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+      <div class="spinner"></div>
+      <p>Loading football data...</p>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+      <p>Football Triumphs Dashboard | Data source: Player statistics (2015-2025) | Created with D3.js</p>
+    </footer>
+
+  </div> <!-- end app-container -->
+
+  <script src="dashboard.js"></script>
+</body>
+</html>
